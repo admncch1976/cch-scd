@@ -38,10 +38,10 @@ nav button{flex:1;background:none}nav button.on{background:#ffd166}
 body[data-cat=P] header{border-bottom-color:#3a6ee8}body[data-cat=S] header{border-bottom-color:#8e44c9}
 .seg{display:flex;gap:8px;margin:8px 0}.seg button{flex:1;background:#ffffff30;color:#fff;border-bottom:5px solid transparent}
 .seg button.on{background:#fff;color:#231b2e}.seg button[data-c=P].on{border-color:#3a6ee8}.seg button[data-c=S].on{border-color:#8e44c9}
-#ng{display:none}
 .seg{flex-wrap:wrap}.seg button{flex:1 1 28%;padding:8px 4px;font-size:.85rem}
 #tabFin,#out{display:none!important}
 .seg button.on{border-color:#ffd166!important}
+.fab{position:fixed;right:14px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:5;background:#ffd166;color:#231b2e;border-radius:999px;padding:14px 20px;font-size:1rem;box-shadow:0 4px 14px #0006}
 [hidden]{display:none!important}
 .card{display:block;width:100%;text-align:left;background:#fff;color:inherit;margin:8px 0;border-left:8px solid #3a6ee8;font-weight:400}
 .card.S{border-left-color:#8e44c9}
@@ -84,6 +84,7 @@ dialog .go{background:#17834a;color:#fff;font-size:1.15rem}
   <input id="pcost" type="number" inputmode="decimal" min="0"><select id="pstat"></select>
   <button class="full go" id="psave"></button><button class="full" id="pclose" data-t="close"></button>
 </dialog>
+<button class="fab" id="fab">➕ <span data-t="add"></span></button>
 <nav><button id="tabList" class="on" data-t="find"></button><button id="tabCount" data-t="cnt"></button><button id="tabFin"></button></nav>
 <dialog id="new">
   <h3 data-t="add"></h3>
@@ -120,11 +121,11 @@ dialog .go{background:#17834a;color:#fff;font-size:1.15rem}
 const API = '/api/sheet';
 let SHEET = {};
 try { SHEET = JSON.parse(store('tabs') || '{}'); } catch (e) { /* none yet */ }
-const KEYS = 'title patients relatives total search all wait done pall dis you pin enter howmany mark update undo confirm close saving saved fail conflict badpin none live offline reg find cnt add name age village phone addgo gender male female sheetpick showph noph dup missing'.split(' ');
+const KEYS = 'title patients relatives total search all wait done pall dis you pin enter howmany mark update undo confirm close saving saved fail conflict badpin none live offline reg find cnt add name age village phone addgo gender male female sheetpick showph noph dup missing waiting'.split(' ');
 const TEXT = {
- en: ['CCH SCD Christmas','Patients','Relatives','Total people','Type first letters of name','All','Not arrived','Arrived','Palliative','Disability','Your name (volunteer)','PIN','Start','Relatives who came','Mark arrived','Save change','Remove arrival','Tap again to remove','Close','Saving…','Saved','Not saved. Check internet and try again.','Another phone updated this patient. Check and save again.','Wrong PIN','No name found','Updated','No connection. Counts may be old.','registered so far','Search','Count','Add new patient','Full name','Age','Village','Phone number (optional)','Add and mark arrived','Gender','Male','Female','Choose category','📞 Show phone number','No phone number in sheet','This name is already listed. Add anyway?','Fill category, name and village'],
- hi: ['CCH SCD क्रिसमस','मरीज़','रिश्तेदार','कुल लोग','नाम के पहले अक्षर लिखें','सभी','नहीं आए','आ गए','पैलिएटिव','दिव्यांग','आपका नाम (स्वयंसेवक)','पिन','शुरू करें','साथ आए रिश्तेदार','आगमन दर्ज करें','बदलाव सहेजें','आगमन हटाएँ','हटाने के लिए फिर दबाएँ','बंद करें','सहेजा जा रहा है…','सहेज लिया','सहेजा नहीं गया। इंटरनेट जाँचकर फिर कोशिश करें।','दूसरे फ़ोन ने यह जानकारी बदली है। जाँचकर फिर सहेजें।','गलत पिन','कोई नाम नहीं मिला','अपडेट','कनेक्शन नहीं है। गिनती पुरानी हो सकती है।','अब तक पंजीकृत','खोजें','गिनती','नया मरीज़ जोड़ें','पूरा नाम','उम्र','गाँव','फ़ोन नंबर (वैकल्पिक)','जोड़ें और आगमन दर्ज करें','लिंग','पुरुष','महिला','श्रेणी चुनें','📞 फ़ोन नंबर दिखाएँ','शीट में फ़ोन नंबर नहीं है','यह नाम पहले से सूची में है। फिर भी जोड़ें?','श्रेणी, नाम और गाँव भरें'],
- mr: ['CCH SCD ख्रिसमस','रुग्ण','नातेवाईक','एकूण लोक','नावाची पहिली अक्षरे लिहा','सर्व','आले नाहीत','आले','पॅलिएटिव्ह','दिव्यांग','तुमचे नाव (स्वयंसेवक)','पिन','सुरू करा','सोबत आलेले नातेवाईक','आगमन नोंदवा','बदल जतन करा','आगमन काढा','काढण्यासाठी पुन्हा दाबा','बंद करा','जतन होत आहे…','जतन झाले','जतन झाले नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.','दुसऱ्या फोनने ही माहिती बदलली आहे. तपासून पुन्हा जतन करा.','चुकीचा पिन','नाव सापडले नाही','अद्ययावत','कनेक्शन नाही. आकडे जुने असू शकतात.','आतापर्यंत नोंदणी','शोधा','संख्या','नवीन रुग्ण जोडा','पूर्ण नाव','वय','गाव','फोन नंबर (ऐच्छिक)','जोडा आणि आगमन नोंदवा','लिंग','पुरुष','स्त्री','प्रकार निवडा','📞 फोन नंबर दाखवा','शीटमध्ये फोन नंबर नाही','हे नाव आधीच यादीत आहे. तरीही जोडायचे?','प्रकार, नाव आणि गाव भरा']
+ en: ['CCH SCD Christmas','Patients','Relatives','Total people','Type first letters of name','All','Not arrived','Arrived','Palliative','Disability','Your name (volunteer)','PIN','Start','Relatives who came','Mark arrived','Save change','Remove arrival','Tap again to remove','Close','Saving…','Saved','Not saved. Check internet and try again.','Another phone updated this patient. Check and save again.','Wrong PIN','No name found','Updated','No connection. Counts may be old.','registered so far','Search','Count','Add new patient','Full name','Age','Village','Phone number (optional)','Add and mark arrived','Gender','Male','Female','Choose category','📞 Show phone number','No phone number in sheet','This name is already listed. Add anyway?','Fill category, name and village','waiting to sync'],
+ hi: ['CCH SCD क्रिसमस','मरीज़','रिश्तेदार','कुल लोग','नाम के पहले अक्षर लिखें','सभी','नहीं आए','आ गए','पैलिएटिव','दिव्यांग','आपका नाम (स्वयंसेवक)','पिन','शुरू करें','साथ आए रिश्तेदार','आगमन दर्ज करें','बदलाव सहेजें','आगमन हटाएँ','हटाने के लिए फिर दबाएँ','बंद करें','सहेजा जा रहा है…','सहेज लिया','सहेजा नहीं गया। इंटरनेट जाँचकर फिर कोशिश करें।','दूसरे फ़ोन ने यह जानकारी बदली है। जाँचकर फिर सहेजें।','गलत पिन','कोई नाम नहीं मिला','अपडेट','कनेक्शन नहीं है। गिनती पुरानी हो सकती है।','अब तक पंजीकृत','खोजें','गिनती','नया मरीज़ जोड़ें','पूरा नाम','उम्र','गाँव','फ़ोन नंबर (वैकल्पिक)','जोड़ें और आगमन दर्ज करें','लिंग','पुरुष','महिला','श्रेणी चुनें','📞 फ़ोन नंबर दिखाएँ','शीट में फ़ोन नंबर नहीं है','यह नाम पहले से सूची में है। फिर भी जोड़ें?','श्रेणी, नाम और गाँव भरें','सिंक होना बाकी'],
+ mr: ['CCH SCD ख्रिसमस','रुग्ण','नातेवाईक','एकूण लोक','नावाची पहिली अक्षरे लिहा','सर्व','आले नाहीत','आले','पॅलिएटिव्ह','दिव्यांग','तुमचे नाव (स्वयंसेवक)','पिन','सुरू करा','सोबत आलेले नातेवाईक','आगमन नोंदवा','बदल जतन करा','आगमन काढा','काढण्यासाठी पुन्हा दाबा','बंद करा','जतन होत आहे…','जतन झाले','जतन झाले नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.','दुसऱ्या फोनने ही माहिती बदलली आहे. तपासून पुन्हा जतन करा.','चुकीचा पिन','नाव सापडले नाही','अद्ययावत','कनेक्शन नाही. आकडे जुने असू शकतात.','आतापर्यंत नोंदणी','शोधा','संख्या','नवीन रुग्ण जोडा','पूर्ण नाव','वय','गाव','फोन नंबर (ऐच्छिक)','जोडा आणि आगमन नोंदवा','लिंग','पुरुष','स्त्री','प्रकार निवडा','📞 फोन नंबर दाखवा','शीटमध्ये फोन नंबर नाही','हे नाव आधीच यादीत आहे. तरीही जोडायचे?','प्रकार, नाव आणि गाव भरा','सिंक होणे बाकी']
 };
 const $ = id => document.getElementById(id);
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { return ''; } };
@@ -164,13 +165,13 @@ function render() {
   const starts = (text, w) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).some(x => x.startsWith(w));
   const first = p => words.length && p.name.toLowerCase().startsWith(words[0]) ? 0 : 1;
   const shown = people.filter(p =>
-    p.g === cat && (filter === 'all' || (filter === 'wait' && !p.arrived) || (filter === 'done' && p.arrived)) &&
+    (cat === 'all' || p.g === cat) && (filter === 'all' || (filter === 'wait' && !p.arrived) || (filter === 'done' && p.arrived)) &&
     words.every(w => starts(p.name + ' ' + p.village, w))
   ).sort((a, b) => first(a) - first(b) || a.name.localeCompare(b.name));
   $('list').replaceChildren(...shown.map(p => {
     const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small');
     b.className = 'card ' + p.g + (p.arrived ? ' done' : '');
-    n.textContent = (p.arrived ? '✅ ' : '') + p.name;
+    n.textContent = (p.pending ? '⏳ ' : p.arrived ? '✅ ' : '') + p.name;
     s.textContent = info(p) + (p.arrived ? ' | ' + t('relatives') + ': ' + p.rel : '');
     const tag = document.createElement('span'), line = document.createElement('div');
     tag.className = 'tag'; tag.textContent = SHEET[p.g]; line.append(tag);
@@ -179,26 +180,51 @@ function render() {
     return b;
   }));
   if (!shown.length) $('list').textContent = t('none');
-  const more = document.createElement('button');
-  more.className = 'add'; more.textContent = '➕ ' + t('add'); more.onclick = openNew;
-  $('list').append(more);
+}
+
+// Changes are applied on the phone at once, kept in an outbox, and sent to the Sheet when there is a connection.
+let outbox = [], flushing = false, lastErr = '';
+try { outbox = JSON.parse(store('outbox') || '[]'); } catch (e) { /* start empty */ }
+const keep = () => { store('outbox', JSON.stringify(outbox)); store('cache', JSON.stringify({ rev, patients: people })); };
+
+function queue(op) { version++; outbox.push(op); keep(); flush(); }
+
+async function flush() {
+  if (flushing) return;
+  flushing = true;
+  let clash = false;
+  try {
+    while (outbox.length) {
+      let d;
+      try { d = await call(outbox[0]); } catch (e) { lastErr = ''; break; }   // no connection: keep and retry
+      if (d.error && !['conflict', 'notfound', 'missing', 'action'].includes(d.error)) { lastErr = d.error; break; }
+      outbox.shift();
+      if (d.error === 'conflict') clash = true;
+      if (d.patient) people = people.some(p => p.id === d.patient.id) ? people.map(p => p.id === d.patient.id ? d.patient : p) : people.concat(d.patient);
+      keep(); render();
+    }
+  } finally {
+    flushing = false; keep();
+    if (outbox.length) $('status').textContent = '🔴 ' + t('offline') + ' ⏳ ' + outbox.length + ' ' + t('waiting') + (lastErr ? ' (' + lastErr.slice(0, 90) + ')' : '');
+  }
+  if (clash) alert(t('conflict'));
 }
 
 async function load() {
-  if (busy || loading || document.hidden) return;
+  if (loading || document.hidden) return;
   loading = true;
-  const v = version;
   try {
-    const d = await call({ action: 'sync', since: rev });
-    if (d.error) throw new Error(d.error);
-    else {
+    await flush();
+    if (!outbox.length) {
+      const v = version, d = await call({ action: 'sync', since: rev });
+      if (d.error) throw new Error(d.error);
       if (d.patients && v === version) {
-        people = d.patients; rev = d.rev; SHEET = d.tabs; store('tabs', JSON.stringify(SHEET)); setCat(SHEET[cat] ? cat : '');
-        store('cache', JSON.stringify({ rev, patients: people }));
+        people = d.patients; rev = d.rev; SHEET = d.tabs; store('tabs', JSON.stringify(SHEET)); setCat(cat);
+        keep();
       }
       $('status').textContent = '🟢 ' + t('live') + ' ' + new Date().toLocaleTimeString();
     }
-  } catch (e) { $('status').textContent = '🔴 ' + t('offline'); }
+  } catch (e) { $('status').textContent = '🔴 ' + t('offline') + ' (' + String(e.message).slice(0, 90) + ')'; }
   loading = false;
 }
 
@@ -229,29 +255,23 @@ let rid = '';
 function openNew() {
   rid = Math.random().toString(36).slice(2, 10);
   ['ng', 'na', 'ns', 'nv', 'np', 'nr'].forEach(i => $(i).value = '');
-  document.querySelector('#new h3').textContent = t('add') + ': ' + SHEET[cat];
+  $('ng').replaceChildren(new Option(t('sheetpick'), ''), ...Object.entries(SHEET).map(([k, n]) => new Option(n, k)));
+  $('ng').value = cat === 'all' ? '' : cat;
   $('nn').value = $('q').value.trim();
   $('new').showModal();
 }
 
-async function addNew(force) {
-  const body = { action: 'add', rid, by, force, g: cat, name: $('nn').value.trim(), age: $('na').value, gender: $('ns').value, village: $('nv').value.trim(), phone: $('np').value, rel: $('nr').value };
-  if (!body.g || !body.name || !body.village) return alert(t('missing'));
-  if (busy) return;
-  busy = true; version++; $('nsave').disabled = true;
-  let again = false;
-  try {
-    const d = await call(body);
-    if (d.error === 'duplicate') again = confirm(t('dup') + '\n' + d.patient.name + ', ' + info(d.patient) + ' (' + SHEET[d.patient.g] + ')');
-    else if (!d.patient) throw new Error(d.error);
-    else {
-      people = people.filter(p => p.id !== d.patient.id).concat(d.patient);
-      $('new').close(); $('q').value = ''; render();
-      $('status').textContent = '✅ ' + t('saved') + ': ' + d.patient.name;
-    }
-  } catch (e) { alert(t('fail')); }
-  busy = false; $('nsave').disabled = false;
-  if (again) addNew(true);
+function addNew(force) {
+  const g = $('ng').value, name = $('nn').value.trim(), village = $('nv').value.trim();
+  if (!g || !name || !village) return alert(t('missing'));
+  const key = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
+  const twin = people.find(p => key(p.name) === key(name));
+  if (twin && !force && !confirm(t('dup') + '\n' + twin.name + ', ' + info(twin) + ' (' + SHEET[twin.g] + ')')) return;
+  const n = Math.max(0, Math.min(9, parseInt($('nr').value, 10) || 0)), id = g + '-' + rid;
+  people = people.filter(p => p.id !== id).concat({ id, g, name, age: parseInt($('na').value, 10) || '', gender: $('ns').value, village, arrived: true, rel: n, pending: true });
+  queue({ action: 'add', rid, g, name, age: $('na').value, gender: $('ns').value, village, phone: $('np').value, rel: n, force: true });
+  $('new').close(); $('q').value = '';
+  if (cat !== 'all' && g !== cat) setCat(g); else render();
 }
 
 const F = {
@@ -265,6 +285,7 @@ function view(name) {
   page = name;
   $('list').hidden = $('q').hidden = $('chips').hidden = name !== 'list';
   $('count').hidden = name !== 'count';
+  $('fab').hidden = name !== 'list';
   $('fin').hidden = name !== 'fin';
   for (const [id, n] of [['tabList', 'list'], ['tabCount', 'count'], ['tabFin', 'fin']]) $(id).classList.toggle('on', n === name);
   if (name === 'fin') loadFin();
@@ -330,25 +351,14 @@ $('tabCount').onclick = () => view('count');
 $('tabFin').onclick = () => finOk ? view('fin') : $('login').showModal();
 $('ph').onclick = e => { if (e.target.tagName !== 'A') showPhone(); };
 $('nsave').onclick = () => addNew(false);
+$('fab').onclick = openNew;
 $('nclose').onclick = () => $('new').close();
 
-async function save(arrived) {
-  if (busy) return;
-  busy = true; version++;
-  $('save').disabled = $('undo').disabled = true;
-  $('status').textContent = t('saving');
-  const id = cur.id;
-  try {
-    const d = await call({ action: 'mark', id, arrived, rel, by, wasArrived: cur.arrived, wasRel: cur.rel });
-    if (!d.patient) throw new Error(d.error);
-    people = people.map(p => p.id === id ? d.patient : p);
-    render();
-    $('sheet').close();
-    if (d.error === 'conflict') alert(t('conflict'));
-    else { $('status').textContent = '✅ ' + t('saved') + ': ' + d.patient.name; $('q').value = ''; render(); }
-  } catch (e) { alert(t('fail')); }
-  busy = false;
-  $('save').disabled = $('undo').disabled = false;
+function save(arrived) {
+  const id = cur.id, n = arrived ? rel : 0;
+  people = people.map(p => p.id === id ? { ...p, arrived, rel: n, pending: true } : p);
+  queue({ action: 'mark', id, arrived, rel: n, wasArrived: cur.arrived, wasRel: cur.rel });
+  $('sheet').close(); $('q').value = ''; render();
 }
 
 const step = n => { rel = Math.max(0, Math.min(9, rel + n)); $('num').textContent = rel; };
@@ -358,7 +368,7 @@ $('save').onclick = () => save(true);
 $('undo').onclick = e => { if (e.target.dataset.sure) save(false); else { e.target.dataset.sure = 1; e.target.textContent = t('confirm'); } };
 $('close').onclick = () => $('sheet').close();
 $('q').oninput = render;
-$('lang').onchange = e => { lang = e.target.value; store('lang', lang); translate(); };
+$('lang').onchange = e => { lang = e.target.value; store('lang', lang); translate(); setCat(cat); };
 $('chips').onclick = e => {
   if (!e.target.dataset.f) return;
   filter = e.target.dataset.f;
@@ -380,10 +390,10 @@ $('enter').onclick = async () => {
 };
 document.addEventListener('visibilitychange', load);
 function setCat(c) {
-  if (!SHEET[c]) c = Object.keys(SHEET)[0] || '';
+  if (c !== 'all' && !SHEET[c]) c = Object.keys(SHEET)[0] || 'all';
   cat = c; store('cat', c); document.body.dataset.cat = c;
   $('seg').hidden = Object.keys(SHEET).length < 2;
-  $('seg').replaceChildren(...Object.entries(SHEET).map(([k, n]) => {
+  $('seg').replaceChildren(...[['all', t('all')], ...Object.entries(SHEET)].map(([k, n]) => {
     const b = document.createElement('button');
     b.dataset.c = k; b.textContent = n; b.className = k === c ? 'on' : '';
     return b;
@@ -398,9 +408,15 @@ try { // the list is kept on the phone, so search works at once, even offline
 translate();
 setCat(cat);
 setInterval(() => { if (page === 'fin' && pin && !document.hidden) loadFin(); }, 15000);
-setFin(!!pin);
-load();
-if (location.hash === '#finance') $('tabFin').click();
+(async () => { // first visit: show the list that was loaded with the app, then sync
+  if (!people.length) {
+    try {
+      const d = await (await fetch('/patients.json')).json();
+      if (d.patients && d.patients.length) { people = d.patients; SHEET = d.tabs; setCat(cat); }
+    } catch (e) { /* no preloaded list */ }
+  }
+  load();
+})();
 (function poll() { setTimeout(() => { load(); poll(); }, 5000 + Math.random() * 3000); })();
 </script>
 </body>
