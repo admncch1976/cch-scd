@@ -216,7 +216,7 @@ async function load() {
   try {
     await flush();
     if (!outbox.length) {
-      const v = version, d = await call({ action: 'sync', since: rev });
+      const v = version, d = await call({ action: 'sync', since: Object.keys(SHEET).length ? rev : '' }); // no categories yet: get the full list
       if (d.error) throw new Error(d.error);
       if (d.patients && v === version) {
         people = d.patients; rev = d.rev; SHEET = d.tabs; store('tabs', JSON.stringify(SHEET)); setCat(cat);
