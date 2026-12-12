@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>CCH SCD Christmas</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#9b1c31">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Noto Sans Devanagari",sans-serif;background:#fff1f1;color:#231b2e}
+header{position:sticky;top:0;background:#9b1c31;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 12px;border-bottom:5px solid #ffd166}
+.wrap{max-width:560px;margin:auto}
+.row{display:flex;gap:8px;align-items:center}
+h1{font-size:.92rem;line-height:1.2;margin:0;flex:1}
+select,input,button{font:inherit;border:0;border-radius:10px;padding:11px}
+button{font-weight:700;cursor:pointer}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0;text-align:center;font-size:.8rem}
+.counts div{background:#fff;color:#231b2e;border-radius:12px;padding:6px}
+.counts b{display:block;font-size:1.7rem;color:#0b7a43}
+#q,.full{width:100%}
+.chips{margin-top:8px;overflow-x:auto}
+.chips button{background:#ffffff30;color:#fff;padding:7px 12px;white-space:nowrap}
+.chips button.on{background:#ffd166;color:#231b2e}
+#status{padding:6px 12px;font-size:.85rem;text-align:center}
+#list,#count{padding:0 10px 100px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:3px solid #ffd166;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none}nav button.on{background:#ffd166}
+.tag{display:inline-block;background:#3a6ee8;color:#fff;border-radius:6px;padding:1px 8px;font-size:.75rem}
+.S .tag{background:#8e44c9}
+.big{background:#fff;border-radius:16px;padding:18px;margin:12px 0;text-align:center;border-top:8px solid #3a6ee8}
+.big.S{border-color:#8e44c9}.big b{display:block;font-size:3rem;color:#17834a}
+.add{width:100%;background:#ffd166;margin-top:10px}
+#fin{padding:10px 10px 100px}#fq{border:2px solid #9b1c31}#pay input,#pay select,#new input,#new select{width:100%;margin:4px 0;border:2px solid #ccc}
+body[data-cat=P] header{border-bottom-color:#3a6ee8}body[data-cat=S] header{border-bottom-color:#8e44c9}
+.seg{display:flex;gap:8px;margin:8px 0}.seg button{flex:1;background:#ffffff30;color:#fff;border-bottom:5px solid transparent}
+.seg button.on{background:#fff;color:#231b2e}.seg button[data-c=P].on{border-color:#3a6ee8}.seg button[data-c=S].on{border-color:#8e44c9}
+#ng{display:none}
+.seg{flex-wrap:wrap}.seg button{flex:1 1 28%;padding:8px 4px;font-size:.85rem}
+#tabFin,#out{display:none!important}
+.seg button.on{border-color:#ffd166!important}
+[hidden]{display:none!important}
+.card{display:block;width:100%;text-align:left;background:#fff;color:inherit;margin:8px 0;border-left:8px solid #3a6ee8;font-weight:400}
+.card.S{border-left-color:#8e44c9}
+.card.done{background:#17834a;color:#fff;border-left-color:#ffd166}
+.card b{display:block;font-size:1.05rem}
+.card small{opacity:.85}
+dialog{border:0;border-radius:18px;width:min(94vw,420px);padding:18px}
+dialog::backdrop{background:#0008}
+.step{justify-content:center;margin:12px 0}
+.step button{width:64px;font-size:1.8rem;background:#ffd166}
+.step b{font-size:2.4rem;width:70px;text-align:center}
+dialog .full{margin-top:8px;background:#eee}
+dialog .go{background:#17834a;color:#fff;font-size:1.15rem}
+#login input{width:100%;margin:6px 0;border:2px solid #ccc}
+:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="row"><img src="/favicon.svg" width="30" height="30" alt=""><h1 data-t="title"></h1>
+    <select id="lang" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select><button id="out">⎋</button></div>
+  <div class="seg" id="seg"><button data-c="P">Palliative</button><button data-c="S">Specially Abled</button></div>
+  <input id="q" type="search" autocomplete="off">
+  <div class="row chips" id="chips">
+    <button data-f="all" class="on" data-t="all"></button><button data-f="wait" data-t="wait"></button><button data-f="done" data-t="done"></button>
+  </div>
+</div></header>
+<div id="status" role="status"></div>
+<main class="wrap" id="list"></main>
+<section class="wrap" id="count" hidden>
+  <div class="big"><h2>Palliative</h2><b id="cP">–</b><span data-t="reg"></span></div>
+  <div class="big S"><h2>Specially Abled</h2><b id="cS">–</b><span data-t="reg"></span></div>
+</section>
+<section class="wrap" id="fin" hidden>
+  <input id="fq" class="full" type="search"><div class="big"><span id="sum"></span></div><div id="flist"></div>
+</section>
+<dialog id="pay">
+  <h3 id="pn"></h3>
+  <input id="pfrom" maxlength="60"><select id="pmode"></select>
+  <input id="pcost" type="number" inputmode="decimal" min="0"><select id="pstat"></select>
+  <button class="full go" id="psave"></button><button class="full" id="pclose" data-t="close"></button>
+</dialog>
+<nav><button id="tabList" class="on" data-t="find"></button><button id="tabCount" data-t="cnt"></button><button id="tabFin"></button></nav>
+<dialog id="new">
+  <h3 data-t="add"></h3>
+  <select id="ng"></select>
+  <input id="nn" data-ph="name" maxlength="60">
+  <input id="na" data-ph="age" type="number" inputmode="numeric">
+  <select id="ns"></select>
+  <input id="nv" data-ph="village" maxlength="60">
+  <input id="np" data-ph="phone" type="tel" maxlength="12">
+  <input id="nr" data-ph="howmany" type="number" inputmode="numeric" min="0" max="9">
+  <button class="full go" id="nsave" data-t="addgo"></button>
+  <button class="full" id="nclose" data-t="close"></button>
+</dialog>
+
+<dialog id="login">
+  <h3 id="lh"></h3>
+  <input id="by" hidden>
+  <input id="pin" inputmode="numeric" type="password" data-ph="pin">
+  <button class="full go" id="enter" data-t="enter"></button>
+  <button class="full" id="lclose" data-t="close"></button>
+</dialog>
+
+<dialog id="sheet">
+  <h2 id="dn"></h2><div id="di"></div>
+  <button class="full" id="ph"></button>
+  <p data-t="howmany"></p>
+  <div class="row step"><button id="minus">−</button><b id="num">0</b><button id="plus">+</button></div>
+  <button class="full go" id="save"></button>
+  <button class="full" id="undo" data-t="undo"></button>
+  <button class="full" id="close" data-t="close"></button>
+</dialog>
+
+<script>
+const API = '/api/sheet';
+let SHEET = {};
+try { SHEET = JSON.parse(store('tabs') || '{}'); } catch (e) { /* none yet */ }
+const KEYS = 'title patients relatives total search all wait done pall dis you pin enter howmany mark update undo confirm close saving saved fail conflict badpin none live offline reg find cnt add name age village phone addgo gender male female sheetpick showph noph dup missing'.split(' ');
+const TEXT = {
+ en: ['CCH SCD Christmas','Patients','Relatives','Total people','Type first letters of name','All','Not arrived','Arrived','Palliative','Disability','Your name (volunteer)','PIN','Start','Relatives who came','Mark arrived','Save change','Remove arrival','Tap again to remove','Close','Saving…','Saved','Not saved. Check internet and try again.','Another phone updated this patient. Check and save again.','Wrong PIN','No name found','Updated','No connection. Counts may be old.','registered so far','Search','Count','Add new patient','Full name','Age','Village','Phone number (optional)','Add and mark arrived','Gender','Male','Female','Choose category','📞 Show phone number','No phone number in sheet','This name is already listed. Add anyway?','Fill category, name and village'],
+ hi: ['CCH SCD क्रिसमस','मरीज़','रिश्तेदार','कुल लोग','नाम के पहले अक्षर लिखें','सभी','नहीं आए','आ गए','पैलिएटिव','दिव्यांग','आपका नाम (स्वयंसेवक)','पिन','शुरू करें','साथ आए रिश्तेदार','आगमन दर्ज करें','बदलाव सहेजें','आगमन हटाएँ','हटाने के लिए फिर दबाएँ','बंद करें','सहेजा जा रहा है…','सहेज लिया','सहेजा नहीं गया। इंटरनेट जाँचकर फिर कोशिश करें।','दूसरे फ़ोन ने यह जानकारी बदली है। जाँचकर फिर सहेजें।','गलत पिन','कोई नाम नहीं मिला','अपडेट','कनेक्शन नहीं है। गिनती पुरानी हो सकती है।','अब तक पंजीकृत','खोजें','गिनती','नया मरीज़ जोड़ें','पूरा नाम','उम्र','गाँव','फ़ोन नंबर (वैकल्पिक)','जोड़ें और आगमन दर्ज करें','लिंग','पुरुष','महिला','श्रेणी चुनें','📞 फ़ोन नंबर दिखाएँ','शीट में फ़ोन नंबर नहीं है','यह नाम पहले से सूची में है। फिर भी जोड़ें?','श्रेणी, नाम और गाँव भरें'],
+ mr: ['CCH SCD ख्रिसमस','रुग्ण','नातेवाईक','एकूण लोक','नावाची पहिली अक्षरे लिहा','सर्व','आले नाहीत','आले','पॅलिएटिव्ह','दिव्यांग','तुमचे नाव (स्वयंसेवक)','पिन','सुरू करा','सोबत आलेले नातेवाईक','आगमन नोंदवा','बदल जतन करा','आगमन काढा','काढण्यासाठी पुन्हा दाबा','बंद करा','जतन होत आहे…','जतन झाले','जतन झाले नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.','दुसऱ्या फोनने ही माहिती बदलली आहे. तपासून पुन्हा जतन करा.','चुकीचा पिन','नाव सापडले नाही','अद्ययावत','कनेक्शन नाही. आकडे जुने असू शकतात.','आतापर्यंत नोंदणी','शोधा','संख्या','नवीन रुग्ण जोडा','पूर्ण नाव','वय','गाव','फोन नंबर (ऐच्छिक)','जोडा आणि आगमन नोंदवा','लिंग','पुरुष','स्त्री','प्रकार निवडा','📞 फोन नंबर दाखवा','शीटमध्ये फोन नंबर नाही','हे नाव आधीच यादीत आहे. तरीही जोडायचे?','प्रकार, नाव आणि गाव भरा']
+};
+const $ = id => document.getElementById(id);
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { return ''; } };
+let lang = store('lang') || 'en', pin = store('pin'), by = store('by');
+let people = [], rev = '', frev = '', cat = store('cat'), filter = 'all', cur = null, rel = 0, busy = false, version = 0, loading = false;
+const t = k => TEXT[lang][KEYS.indexOf(k)];
+
+async function call(body) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify({ ...body, pin }), signal: ctl.signal });
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+
+function translate() {
+  document.documentElement.lang = $('lang').value = lang;
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
+  document.querySelectorAll('[data-ph]').forEach(e => e.placeholder = t(e.dataset.ph));
+  $('q').placeholder = '🔍 ' + t('search');
+  const opts = (el, list) => { const v = el.value; el.replaceChildren(...list.map(([val, text]) => new Option(text, val))); el.value = v; };
+  opts($('ns'), [['', t('gender')], ['M', t('male')], ['F', t('female')]]);
+  render();
+}
+
+const info = p => [p.age && t('age') + ' ' + p.age, p.gender && t(/^f/i.test(p.gender) ? 'female' : 'male'), p.village].filter(Boolean).join(', ');
+
+function render() {
+  if (!people.length) return;
+  $('count').replaceChildren(...Object.entries(SHEET).map(([g, n]) => {
+    const d = document.createElement('div'), x = document.createElement('h2'), b = document.createElement('b'), s = document.createElement('span');
+    d.className = 'big'; x.textContent = n; s.textContent = t('reg');
+    b.textContent = people.filter(p => p.g === g && p.arrived).length;
+    d.append(x, b, s); return d;
+  }));
+  const words = $('q').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const starts = (text, w) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).some(x => x.startsWith(w));
+  const first = p => words.length && p.name.toLowerCase().startsWith(words[0]) ? 0 : 1;
+  const shown = people.filter(p =>
+    p.g === cat && (filter === 'all' || (filter === 'wait' && !p.arrived) || (filter === 'done' && p.arrived)) &&
+    words.every(w => starts(p.name + ' ' + p.village, w))
+  ).sort((a, b) => first(a) - first(b) || a.name.localeCompare(b.name));
+  $('list').replaceChildren(...shown.map(p => {
+    const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small');
+    b.className = 'card ' + p.g + (p.arrived ? ' done' : '');
+    n.textContent = (p.arrived ? '✅ ' : '') + p.name;
+    s.textContent = info(p) + (p.arrived ? ' | ' + t('relatives') + ': ' + p.rel : '');
+    const tag = document.createElement('span'), line = document.createElement('div');
+    tag.className = 'tag'; tag.textContent = SHEET[p.g]; line.append(tag);
+    b.append(n, s, line);
+    b.onclick = () => open(p);
+    return b;
+  }));
+  if (!shown.length) $('list').textContent = t('none');
+  const more = document.createElement('button');
+  more.className = 'add'; more.textContent = '➕ ' + t('add'); more.onclick = openNew;
+  $('list').append(more);
+}
+
+async function load() {
+  if (busy || loading || document.hidden) return;
+  loading = true;
+  const v = version;
+  try {
+    const d = await call({ action: 'sync', since: rev });
+    if (d.error) throw new Error(d.error);
+    else {
+      if (d.patients && v === version) {
+        people = d.patients; rev = d.rev; SHEET = d.tabs; store('tabs', JSON.stringify(SHEET)); setCat(SHEET[cat] ? cat : '');
+        store('cache', JSON.stringify({ rev, patients: people }));
+      }
+      $('status').textContent = '🟢 ' + t('live') + ' ' + new Date().toLocaleTimeString();
+    }
+  } catch (e) { $('status').textContent = '🔴 ' + t('offline'); }
+  loading = false;
+}
+
+function open(p) {
+  cur = { ...p }; rel = p.rel;
+  $('dn').textContent = p.name; $('di').textContent = info(p); $('num').textContent = rel;
+  $('save').textContent = t(p.arrived ? 'update' : 'mark');
+  $('undo').hidden = !p.arrived; $('undo').textContent = t('undo'); delete $('undo').dataset.sure;
+  $('ph').textContent = t('showph'); $('ph').disabled = false;
+  $('sheet').showModal();
+}
+
+async function showPhone() {
+  const id = cur.id;
+  $('ph').disabled = true; $('ph').textContent = '…';
+  try {
+    const d = await call({ action: 'phone', id });
+    if (d.error) throw new Error(d.error);
+    if (cur.id !== id) return;
+    if (!d.phone) { $('ph').textContent = t('noph'); return; }
+    const link = document.createElement('a');
+    link.href = 'tel:' + d.phone.replace(/[^\d+]/g, ''); link.textContent = '📞 ' + d.phone;
+    $('ph').replaceChildren(link); $('ph').disabled = false;
+  } catch (e) { $('ph').textContent = t('showph'); $('ph').disabled = false; }
+}
+
+let rid = '';
+function openNew() {
+  rid = Math.random().toString(36).slice(2, 10);
+  ['ng', 'na', 'ns', 'nv', 'np', 'nr'].forEach(i => $(i).value = '');
+  document.querySelector('#new h3').textContent = t('add') + ': ' + SHEET[cat];
+  $('nn').value = $('q').value.trim();
+  $('new').showModal();
+}
+
+async function addNew(force) {
+  const body = { action: 'add', rid, by, force, g: cat, name: $('nn').value.trim(), age: $('na').value, gender: $('ns').value, village: $('nv').value.trim(), phone: $('np').value, rel: $('nr').value };
+  if (!body.g || !body.name || !body.village) return alert(t('missing'));
+  if (busy) return;
+  busy = true; version++; $('nsave').disabled = true;
+  let again = false;
+  try {
+    const d = await call(body);
+    if (d.error === 'duplicate') again = confirm(t('dup') + '\n' + d.patient.name + ', ' + info(d.patient) + ' (' + SHEET[d.patient.g] + ')');
+    else if (!d.patient) throw new Error(d.error);
+    else {
+      people = people.filter(p => p.id !== d.patient.id).concat(d.patient);
+      $('new').close(); $('q').value = ''; render();
+      $('status').textContent = '✅ ' + t('saved') + ': ' + d.patient.name;
+    }
+  } catch (e) { alert(t('fail')); }
+  busy = false; $('nsave').disabled = false;
+  if (again) addNew(true);
+}
+
+const F = {
+  en: ['Finance','Reimbursed','Pending','Coming from (village / place)','Mode of transport','Amount ₹','Status','Save','Not applicable','Auto','Private vehicle','Bus','Force'],
+  hi: ['वित्त','भुगतान हुआ','बाकी','कहाँ से आए (गाँव / स्थान)','यात्रा का साधन','राशि ₹','स्थिति','सहेजें','लागू नहीं','ऑटो','निजी वाहन','बस','फ़ोर्स'],
+  mr: ['वित्त','पैसे दिले','बाकी','कुठून आले (गाव / ठिकाण)','प्रवासाचे साधन','रक्कम ₹','स्थिती','जतन करा','लागू नाही','ऑटो','खाजगी वाहन','बस','फोर्स']
+};
+let page = 'list', rows = [], payee = null, finOk = false;
+
+function view(name) {
+  page = name;
+  $('list').hidden = $('q').hidden = $('chips').hidden = name !== 'list';
+  $('count').hidden = name !== 'count';
+  $('fin').hidden = name !== 'fin';
+  for (const [id, n] of [['tabList', 'list'], ['tabCount', 'count'], ['tabFin', 'fin']]) $(id).classList.toggle('on', n === name);
+  if (name === 'fin') loadFin();
+}
+
+async function loadFin(force) {
+  try {
+    const d = await call({ action: 'finsync', since: force ? '' : frev });
+    if (d.error === 'pin' || d.error === 'role') { setFin(false); pin = ''; store('pin', ''); view('list'); $('login').showModal(); return; }
+    if (d.error) throw new Error(d.error);
+    if (d.rows) { rows = d.rows; frev = d.rev; drawFin(); }
+  } catch (e) { $('status').textContent = '🔴 ' + t('offline'); }
+}
+
+function drawFin() {
+  const L = F[lang], total = s => rows.filter(p => p.g === cat && p.status === s).reduce((n, p) => n + p.cost, 0);
+  $('tabFin').textContent = L[0];
+  $('lh').textContent = '🔒 ' + L[0] + ': ' + t('pin');
+  $('fq').placeholder = '🔍 ' + t('search');
+  $('sum').textContent = SHEET[cat] + ' | ' + L[1] + ': ₹' + total('Reimbursed') + ' | ' + L[2] + ': ₹' + total('Pending');
+  const q = $('fq').value.trim().toLowerCase();
+  $('flist').replaceChildren(...rows.filter(p => p.g === cat && (' ' + p.name.toLowerCase()).includes(' ' + q)).map(p => {
+    const b = document.createElement('button');
+    b.className = 'card ' + p.g + (p.status === 'Reimbursed' ? ' done' : '');
+    b.textContent = p.name + ', ' + p.village + ' (' + SHEET[p.g] + ')' + (p.status ? ' | ₹' + p.cost + ' ' + p.status : '');
+    b.onclick = () => openPay(p);
+    return b;
+  }));
+}
+
+function openPay(p) {
+  const L = F[lang];
+  payee = p;
+  $('pn').textContent = p.name;
+  const opts = (el, head, list) => el.replaceChildren(new Option(head, ''), ...list.map(([v, x]) => new Option(x, v)));
+  opts($('pmode'), L[4], [['Auto', L[9]], ['PvtVehicle', L[10]], ['Bus', L[11]], ['Force', L[12]]]);
+  opts($('pstat'), L[6], [['Pending', L[2]], ['Reimbursed', L[1]], ['Not Applicable', L[8]]]);
+  $('pfrom').placeholder = L[3]; $('pcost').placeholder = L[5]; $('psave').textContent = L[7];
+  $('pfrom').value = p.from || p.village; $('pmode').value = p.mode;
+  $('pcost').value = p.status ? p.cost : ''; $('pstat').value = p.status;
+  $('pay').showModal();
+}
+
+$('psave').onclick = async () => {
+  const body = { action: 'pay', id: payee.id, from: $('pfrom').value.trim(), mode: $('pmode').value, cost: Number($('pcost').value), status: $('pstat').value, wasCost: payee.cost, wasStatus: payee.status };
+  if (!body.from || !body.mode || !body.status || $('pcost').value === '') return alert(F[lang].slice(3, 7).join(', '));
+  $('psave').disabled = true;
+  try {
+    const d = await call(body);
+    if (d.error === 'conflict') alert(t('conflict'));
+    else if (!d.ok) throw new Error(d.error);
+    $('pay').close();
+    await loadFin(true);
+  } catch (e) { alert(t('fail')); }
+  $('psave').disabled = false;
+};
+$('pclose').onclick = () => $('pay').close();
+$('fq').oninput = drawFin;
+$('lang').addEventListener('change', () => drawFin());
+$('out').onclick = () => { store('pin', ''); location.reload(); };
+$('tabList').onclick = () => view('list');
+$('tabCount').onclick = () => view('count');
+$('tabFin').onclick = () => finOk ? view('fin') : $('login').showModal();
+$('ph').onclick = e => { if (e.target.tagName !== 'A') showPhone(); };
+$('nsave').onclick = () => addNew(false);
+$('nclose').onclick = () => $('new').close();
+
+async function save(arrived) {
+  if (busy) return;
+  busy = true; version++;
+  $('save').disabled = $('undo').disabled = true;
+  $('status').textContent = t('saving');
+  const id = cur.id;
+  try {
+    const d = await call({ action: 'mark', id, arrived, rel, by, wasArrived: cur.arrived, wasRel: cur.rel });
+    if (!d.patient) throw new Error(d.error);
+    people = people.map(p => p.id === id ? d.patient : p);
+    render();
+    $('sheet').close();
+    if (d.error === 'conflict') alert(t('conflict'));
+    else { $('status').textContent = '✅ ' + t('saved') + ': ' + d.patient.name; $('q').value = ''; render(); }
+  } catch (e) { alert(t('fail')); }
+  busy = false;
+  $('save').disabled = $('undo').disabled = false;
+}
+
+const step = n => { rel = Math.max(0, Math.min(9, rel + n)); $('num').textContent = rel; };
+$('minus').onclick = () => step(-1);
+$('plus').onclick = () => step(1);
+$('save').onclick = () => save(true);
+$('undo').onclick = e => { if (e.target.dataset.sure) save(false); else { e.target.dataset.sure = 1; e.target.textContent = t('confirm'); } };
+$('close').onclick = () => $('sheet').close();
+$('q').oninput = render;
+$('lang').onchange = e => { lang = e.target.value; store('lang', lang); translate(); };
+$('chips').onclick = e => {
+  if (!e.target.dataset.f) return;
+  filter = e.target.dataset.f;
+  [...$('chips').children].forEach(b => b.classList.toggle('on', b === e.target));
+  render();
+};
+$('lclose').onclick = () => $('login').close();
+function setFin(ok) { finOk = ok; $('out').hidden = !ok; }
+$('enter').onclick = async () => {
+  pin = $('pin').value.trim();
+  if (!pin) return;
+  $('enter').disabled = true;
+  try {
+    const d = await call({ action: 'login' });
+    if (!d.ok) { pin = ''; alert(t('badpin')); }
+    else { store('pin', pin); setFin(true); $('login').close(); $('pin').value = ''; view('fin'); }
+  } catch (e) { pin = ''; alert(t('fail')); }
+  $('enter').disabled = false;
+};
+document.addEventListener('visibilitychange', load);
+function setCat(c) {
+  if (!SHEET[c]) c = Object.keys(SHEET)[0] || '';
+  cat = c; store('cat', c); document.body.dataset.cat = c;
+  $('seg').hidden = Object.keys(SHEET).length < 2;
+  $('seg').replaceChildren(...Object.entries(SHEET).map(([k, n]) => {
+    const b = document.createElement('button');
+    b.dataset.c = k; b.textContent = n; b.className = k === c ? 'on' : '';
+    return b;
+  }));
+  render(); drawFin();
+}
+$('seg').onclick = e => { if (e.target.dataset.c) setCat(e.target.dataset.c); };
+try { // the list is kept on the phone, so search works at once, even offline
+  const c = JSON.parse(store('cache') || 'null');
+  if (c) { people = c.patients; rev = c.rev; }
+} catch (e) { /* ignore a bad cache */ }
+translate();
+setCat(cat);
+setInterval(() => { if (page === 'fin' && pin && !document.hidden) loadFin(); }, 15000);
+setFin(!!pin);
+load();
+if (location.hash === '#finance') $('tabFin').click();
+(function poll() { setTimeout(() => { load(); poll(); }, 5000 + Math.random() * 3000); })();
+</script>
+</body>
+</html>
