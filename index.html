@@ -42,6 +42,10 @@ body[data-cat=P] header{border-bottom-color:#3a6ee8}body[data-cat=S] header{bord
 #tabFin,#out{display:none!important}
 .seg button.on{border-color:#ffd166!important}
 .fab{position:fixed;right:14px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:5;background:#ffd166;color:#231b2e;border-radius:999px;padding:14px 20px;font-size:1rem;box-shadow:0 4px 14px #0006}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.trio b{font-size:2.1rem}.trio span{font-size:.8rem}
+.big.all{border-color:#17834a}
+.card{white-space:pre-line}
+#pay label{display:block;font-size:.8rem;margin-top:6px}
 [hidden]{display:none!important}
 .card{display:block;width:100%;text-align:left;background:#fff;color:inherit;margin:8px 0;border-left:8px solid #3a6ee8;font-weight:400}
 .card.S{border-left-color:#8e44c9}
@@ -94,7 +98,8 @@ dialog .go{background:#17834a;color:#fff;font-size:1.15rem}
   <select id="ns"></select>
   <input id="nv" data-ph="village" maxlength="60">
   <input id="np" data-ph="phone" type="tel" maxlength="12">
-  <input id="nr" data-ph="howmany" type="number" inputmode="numeric" min="0" max="9">
+  <p data-t="howmany"></p>
+  <div class="row step"><button id="nminus">−</button><b id="nnum">0</b><button id="nplus">+</button></div>
   <button class="full go" id="nsave" data-t="addgo"></button>
   <button class="full" id="nclose" data-t="close"></button>
 </dialog>
@@ -151,22 +156,31 @@ function translate() {
   render();
 }
 
-const info = p => [p.age && t('age') + ' ' + p.age, p.gender && t(/^f/i.test(p.gender) ? 'female' : 'male'), p.village].filter(Boolean).join(', ');
+const info = p => [p.age && t('age') + ' ' + p.age, p.gender && t(/^f/i.test(p.gender) ? 'female' : 'male'), p.village, p.mrn && 'MRN ' + p.mrn].filter(Boolean).join(', ');
+
+function drawCount() {
+  const box = (title, list, cls) => {
+    const d = document.createElement('div'), h = document.createElement('h2'), row = document.createElement('div');
+    const here = list.filter(p => p.arrived), r = here.reduce((n, p) => n + p.rel, 0);
+    d.className = 'big ' + cls; h.textContent = title; row.className = 'trio';
+    for (const [n, label] of [[here.length, t('patients') + ' ✅'], [r, t('relatives')], [here.length + r, t('total')]]) {
+      const c = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
+      b.textContent = n; s.textContent = label; c.append(b, s); row.append(c);
+    }
+    d.append(h, row); return d;
+  };
+  $('count').replaceChildren(box(t('done'), people, 'all'), ...Object.entries(SHEET).map(([g, n]) => box(n, people.filter(p => p.g === g), g)));
+}
 
 function render() {
   if (!people.length) return;
-  $('count').replaceChildren(...Object.entries(SHEET).map(([g, n]) => {
-    const d = document.createElement('div'), x = document.createElement('h2'), b = document.createElement('b'), s = document.createElement('span');
-    d.className = 'big'; x.textContent = n; s.textContent = t('reg');
-    b.textContent = people.filter(p => p.g === g && p.arrived).length;
-    d.append(x, b, s); return d;
-  }));
+  drawCount();
   const words = $('q').value.toLowerCase().split(/\s+/).filter(Boolean);
   const starts = (text, w) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).some(x => x.startsWith(w));
   const first = p => words.length && p.name.toLowerCase().startsWith(words[0]) ? 0 : 1;
   const shown = people.filter(p =>
     (cat === 'all' || p.g === cat) && (filter === 'all' || (filter === 'wait' && !p.arrived) || (filter === 'done' && p.arrived)) &&
-    words.every(w => starts(p.name + ' ' + p.village, w))
+    words.every(w => starts(p.name + ' ' + p.village + ' ' + (p.mrn || ''), w))
   ).sort((a, b) => first(a) - first(b) || a.name.localeCompare(b.name));
   $('list').replaceChildren(...shown.map(p => {
     const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small');
@@ -251,10 +265,11 @@ async function showPhone() {
   } catch (e) { $('ph').textContent = t('showph'); $('ph').disabled = false; }
 }
 
-let rid = '';
+let rid = '', nrel = 0;
 function openNew() {
   rid = Math.random().toString(36).slice(2, 10);
-  ['ng', 'na', 'ns', 'nv', 'np', 'nr'].forEach(i => $(i).value = '');
+  ['ng', 'na', 'ns', 'nv', 'np'].forEach(i => $(i).value = '');
+  nrel = 0; $('nnum').textContent = 0;
   $('ng').replaceChildren(new Option(t('sheetpick'), ''), ...Object.entries(SHEET).map(([k, n]) => new Option(n, k)));
   $('ng').value = cat === 'all' ? '' : cat;
   $('nn').value = $('q').value.trim();
@@ -267,7 +282,7 @@ function addNew(force) {
   const key = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
   const twin = people.find(p => key(p.name) === key(name));
   if (twin && !force && !confirm(t('dup') + '\n' + twin.name + ', ' + info(twin) + ' (' + SHEET[twin.g] + ')')) return;
-  const n = Math.max(0, Math.min(9, parseInt($('nr').value, 10) || 0)), id = g + '-' + rid;
+  const n = nrel, id = g + '-' + rid;
   people = people.filter(p => p.id !== id).concat({ id, g, name, age: parseInt($('na').value, 10) || '', gender: $('ns').value, village, arrived: true, rel: n, pending: true });
   queue({ action: 'add', rid, g, name, age: $('na').value, gender: $('ns').value, village, phone: $('np').value, rel: n, force: true });
   $('new').close(); $('q').value = '';
@@ -352,6 +367,9 @@ $('tabFin').onclick = () => finOk ? view('fin') : $('login').showModal();
 $('ph').onclick = e => { if (e.target.tagName !== 'A') showPhone(); };
 $('nsave').onclick = () => addNew(false);
 $('fab').onclick = openNew;
+const nstep = d => { nrel = Math.max(0, Math.min(9, nrel + d)); $('nnum').textContent = nrel; };
+$('nminus').onclick = () => nstep(-1);
+$('nplus').onclick = () => nstep(1);
 $('nclose').onclick = () => $('new').close();
 
 function save(arrived) {
