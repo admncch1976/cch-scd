@@ -31,6 +31,7 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-t
 nav button{flex:1;background:none}nav button.on{background:#ffd166}
 .tag{display:inline-block;background:#3a6ee8;color:#fff;border-radius:6px;padding:1px 8px;font-size:.75rem}
 .S .tag{background:#8e44c9}
+.tag.type{background:#ffd166;color:#222;font-weight:700;margin-left:6px}
 .big{background:#fff;border-radius:16px;padding:18px;margin:12px 0;text-align:center;border-top:8px solid #3a6ee8}
 .big.S{border-color:#8e44c9}.big b{display:block;font-size:3rem;color:#17834a}
 .add{width:100%;background:#ffd166;margin-top:10px}
@@ -98,6 +99,7 @@ dialog .go{background:#17834a;color:#fff;font-size:1.15rem}
   <select id="ns"></select>
   <input id="nv" data-ph="village" maxlength="60">
   <input id="np" data-ph="phone" type="tel" maxlength="12">
+  <input id="nt" placeholder="Type (e.g. CLD / Leprosy)" maxlength="30" hidden>
   <p data-t="howmany"></p>
   <div class="row step"><button id="nminus">−</button><b id="nnum">0</b><button id="nplus">+</button></div>
   <button class="full go" id="nsave" data-t="addgo"></button>
@@ -189,6 +191,7 @@ function render() {
     s.textContent = info(p) + (p.arrived ? ' | ' + t('relatives') + ': ' + p.rel : '');
     const tag = document.createElement('span'), line = document.createElement('div');
     tag.className = 'tag'; tag.textContent = SHEET[p.g]; line.append(tag);
+    if (p.type) { const ty = document.createElement('span'); ty.className = 'tag type'; ty.textContent = p.type; line.append(ty); }
     b.append(n, s, line);
     b.onclick = () => open(p);
     return b;
@@ -268,13 +271,17 @@ async function showPhone() {
 let rid = '', nrel = 0;
 function openNew() {
   rid = Math.random().toString(36).slice(2, 10);
-  ['ng', 'na', 'ns', 'nv', 'np'].forEach(i => $(i).value = '');
+  ['ng', 'na', 'ns', 'nv', 'np', 'nt'].forEach(i => $(i).value = '');
   nrel = 0; $('nnum').textContent = 0;
   $('ng').replaceChildren(new Option(t('sheetpick'), ''), ...Object.entries(SHEET).map(([k, n]) => new Option(n, k)));
   $('ng').value = cat === 'all' ? '' : cat;
+  showType();
   $('nn').value = $('q').value.trim();
   $('new').showModal();
 }
+
+const showType = () => { $('nt').hidden = !people.some(p => p.g === $('ng').value && p.type); };
+$('ng').onchange = showType;
 
 function addNew(force) {
   const g = $('ng').value, name = $('nn').value.trim(), village = $('nv').value.trim();
@@ -283,8 +290,8 @@ function addNew(force) {
   const twin = people.find(p => key(p.name) === key(name));
   if (twin && !force && !confirm(t('dup') + '\n' + twin.name + ', ' + info(twin) + ' (' + SHEET[twin.g] + ')')) return;
   const n = nrel, id = g + '-' + rid;
-  people = people.filter(p => p.id !== id).concat({ id, g, name, age: parseInt($('na').value, 10) || '', gender: $('ns').value, village, arrived: true, rel: n, pending: true });
-  queue({ action: 'add', rid, g, name, age: $('na').value, gender: $('ns').value, village, phone: $('np').value, rel: n, force: true });
+  people = people.filter(p => p.id !== id).concat({ id, g, name, age: parseInt($('na').value, 10) || '', gender: $('ns').value, village, type: $('nt').value.trim(), arrived: true, rel: n, pending: true });
+  queue({ action: 'add', rid, g, name, age: $('na').value, gender: $('ns').value, village, type: $('nt').value.trim(), phone: $('np').value, rel: n, force: true });
   $('new').close(); $('q').value = '';
   if (cat !== 'all' && g !== cat) setCat(g); else render();
 }
